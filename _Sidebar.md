@@ -1,0 +1,1 @@
+The documentation on this wiki is *outdated and should not be used* unless you are intentionally working with legacy versions of OpenTripPlanner. 
