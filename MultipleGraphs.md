@@ -68,6 +68,8 @@ will return status code 200 and a brief description of the 'london' graph includ
 
 ### Registering a routerId and loading the associated graph (PUT)
 
+_This documentation is outdated. The current documentation for this method is [here](http://dev.opentripplanner.org/apidoc/0.15.0/resource_Routers.html#PUT)._
+
 `PUT http://opentripplanner-api-webapp/ws/routers/{routerId}` 
 
 will attempt to load the graph at /var/otp/graphs/{routerId}/Graph.obj and associate it with the given routerId. If the routerId is already registered, it will be overwritten. If the operation succeeds, OTP will return status code 201 ("created"); upon failure it will return a 404.
