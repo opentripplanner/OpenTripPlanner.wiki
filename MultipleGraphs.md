@@ -6,7 +6,7 @@ If you want to provide OpenTripPlanner services for several distinct geographic 
 
 Most OTP API methods support an optional routerId query parameter specifying which graph the query is to be  executed against. When no routerId is provided in a query, OTP falls back on a default routerId which can be configured via the defaultRouterId property of the GraphServiceImpl. The defaultRouterId is the empty string unless set to a different value. RouterIds are strings composed of alphanumeric characters, dashes, and underscores only.
 
-Before handling each request, an OTP server resolves the routerId to a specific graph object. The server maintains a mapping from routerIds to graphs, and a routerId must be registered and associated with a loaded graph to be valid for use in OTP API requests. You can register graphs via Spring configuration or using the routers API at `opentripplanner-api-webapp/ws/routers/`.
+Before handling each request, an OTP server resolves the routerId to a specific graph object. The server maintains a mapping from routerIds to graphs, and a routerId must be registered and associated with a loaded graph to be valid for use in OTP API requests. You can register graphs via Spring configuration or using the routers API at `otp/routers/`.
 
 A client must send a routerId if it wants to use any graph other than the default one. 
 
@@ -47,22 +47,22 @@ A GraphService maintains a mapping between routerIds and specific graph objects.
 - **POST** - create or replace a mapping from a routerId to a serialized graph sent in the request
 - **DELETE** - de-register a routerId, releasing the reference to the associated graph
 
-The HTTP request URLs are of the form `/ws/routers/{routerId}`, where the routerId is optional. If a routerId is supplied in the URL, the verb will act upon the mapping for that specific routerId. If no routerId is given, the verb will act upon all routerIds currently registered. More specific examples are given below in the sections for each verb. All examples assume that the base path is left at the default of `/var/otp/graphs/`.
+The HTTP request URLs are of the form `/otp/routers/{routerId}`, where the routerId is optional. If a routerId is supplied in the URL, the verb will act upon the mapping for that specific routerId. If no routerId is given, the verb will act upon all routerIds currently registered. More specific examples are given below in the sections for each verb. All examples assume that the base path is left at the default of `/var/otp/graphs/`.
 
 The GET methods are not secured, but all other methods are secured under ROLE_ROUTERS (see the final section of this page on security). Results will be returned in JSON or XML depending on the Accept header of the HTTP request.
 
 For testing or even regular use of this API in scripts, you can use the `curl` command as follows:
-`curl -u user:PASS -v -X VERB http://opentripplanner-api-webapp/ws/routers/{routerId}`
+`curl -u user:PASS -v -X VERB http://localhost/otp/routers/{routerId}`
 
 The `-v` switch will allow you to see response codes and other information, `-u` is used to specify the username and password, and `-X` is used to specify the HTTP verb for the request.
 
 ### Listing and verifying registered routerIds (GET)
 
-`GET http://localhost/opentripplanner-api-webapp/ws/routers` 
+`GET http://localhost/otp/routers` 
 
 will retrieve a list of all registered routerId to graph mappings as well as the geographic bounds of the graphs.
 
-`GET http://localhost/opentripplanner-api-webapp/ws/routers/london` 
+`GET http://localhost/otp/routers/london` 
 
 will return status code 200 and a brief description of the 'london' graph including geographic bounds, or a 404 if the 'london' routerId is not registered.
 
@@ -70,13 +70,13 @@ will return status code 200 and a brief description of the 'london' graph includ
 
 _This documentation is outdated. The current documentation for this method is [here](http://dev.opentripplanner.org/apidoc/0.15.0/resource_Routers.html#PUT)._
 
-`PUT http://opentripplanner-api-webapp/ws/routers/{routerId}` 
+`PUT http://localhost/otp/routers/{routerId}` 
 
 will attempt to load the graph at /var/otp/graphs/{routerId}/Graph.obj and associate it with the given routerId. If the routerId is already registered, it will be overwritten. If the operation succeeds, OTP will return status code 201 ("created"); upon failure it will return a 404.
 
 This method has a boolean query parameter `preEvict`, which defaults to `true`. When preEvict is `true`, the existing graph will be removed (see DELETE entry below) before loading the new one. This avoids having two copies of the same graph in memory at once, which can cause memory use to double during the reload. If pre-eviction is performed, routing will be unavailable on this routerId for the duration of the load operation.
 
-Thus, `PUT http://opentripplanner-api-webapp/ws/routers/berlin?preEvict=false` will load or reload the berlin graph from disk, leaving the current graph (if any) available for routing during the load.
+Thus, `PUT http://localhost/otp/routers/berlin?preEvict=false` will load or reload the berlin graph from disk, leaving the current graph (if any) available for routing during the load.
 
 If a graph load fails (i.e. if the file is corrupted), the existing routerId mapping will remain unchanged if pre-eviction is turned off, but the mapping will be lost if pre-eviction is on.
 
@@ -86,7 +86,7 @@ Graphs can be reloaded from disk if they have changed (i.e. if you have some aut
 
 The put verb can also be used on the base routers API URL with no routerId:
 
-`PUT http://opentripplanner-api-webapp/ws/routers/` 
+`PUT http://localhost/otp/routers/` 
 
 will reload the graphs for all currently registered routerIds from disk, just as if you had retrieved a list of routerIds and called PUT on each of them.
  
@@ -101,17 +101,17 @@ There is internal protection against truncated graph files, but you should be ca
 _(NOTE: was PUT with query parameter upload=true through release 0.9.1)_
 
 It is also possible to send a serialized graph over the network to an OTP server using the POST verb. For example, if you have an OTP instance deployed at otp.example.org and a graph saved locally in /var/otp/graphs/london, the command
-`curl -v -u user:PWD -T /var/otp/graphs/london/Graph.obj -H "Content-Type: application/octet-stream" -X POST "http://otp.example.org/opentripplanner-api-webapp/ws/routers/test"`
+`curl -v -u user:PWD -T /var/otp/graphs/london/Graph.obj -H "Content-Type: application/octet-stream" -X POST "http://otp.example.org/otp/routers/test"`
 
 will send the serialized graph over the network, causing it to be deserialized on the server and associated with the routerId 'test'. Like a PUT, it will return status code 201 if the operation succeeds, and 404 if it fails. This request is authenticated, and requires you to configure a user with ROLE_ROUTERS (see last section below).
 
 ### Graph eviction (DELETE)
 
-`DELETE http://localhost/opentripplanner-api-webapp/ws/routers/{routerId}` 
+`DELETE http://localhost/otp/routers/{routerId}` 
 
 will de-register the given routerId and evict the associated graph from memory. It will no longer be available for routing. It will return status code 200 if the routerId was successfully de-registered or a 404 if the routerId was not previously registered.
 
-`DELETE http://localhost/opentripplanner-api-webapp/ws/routers`
+`DELETE http://localhost/otp/routers`
 
 will de-register all currently registered routerIds. The OTP server will not be usable for routing until more graphs are loaded and registered.
 
